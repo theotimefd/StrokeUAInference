@@ -4,7 +4,7 @@ sys.path.append("../..")
 
 import numpy as np
 import torch
-import AnoDDPM.simplex as simplex
+import simplex
 import utils.simplex_ddpm as simplex_ddpm
 import utils.thor_ddpm as thor_ddpm
 from utils.utils import scale_intensity_from_histogram_peak
