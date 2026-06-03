@@ -1,0 +1,6 @@
+monai['all']
+torch
+nibabel
+scikit-image
+antspyx
+simpleitk

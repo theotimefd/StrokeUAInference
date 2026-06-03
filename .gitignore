@@ -1,0 +1,6 @@
+*.err
+*.out
+*.pt
+*.pth
+*.log
+*.ipynb
