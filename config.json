@@ -1,7 +1,7 @@
 {
     "description": "DDPM Stroke Unsupervised Anomaly Detection inference with simplex noise (3D slice by slice",
-    "input_folder": "/bettik/PROJECTS/pr-gin5_aini/fehrdelt/datasets/final_aini_stroke_dataset_small/adc_unprocessed/",
-    "output_folder": "/bettik/PROJECTS/pr-gin5_aini/fehrdelt/datasets/final_soop_dataset_small/adc_strokeuainference/",
+    "input_folder": "/home/fehrdelt/bettik/datasets/final_aini_stroke_dataset_small/adc_unprocessed/",
+    "output_folder": "/home/fehrdelt/bettik/datasets/strokeuainference_results/",
     "sequence": "ADC",
     "save_segmentation_masks": true,
     "segmentation_threshold":0.06,

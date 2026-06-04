@@ -1,6 +1,8 @@
-monai['all']
+monai[all]
 torch
 nibabel
 scikit-image
 antspyx
 simpleitk
+scipy
+numba

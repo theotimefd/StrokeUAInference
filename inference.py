@@ -17,6 +17,7 @@ from scipy.ndimage import median_filter, binary_erosion, binary_dilation, binary
 from sample import my_sample, sample_thor
 from utils.utils import *
 import multiprocessing
+from tqdm import tqdm
 
 def preprocess_image(image_path, template, args):
 
@@ -45,7 +46,8 @@ def preprocess_image(image_path, template, args):
     resampled_image = resample.Execute(image_data)
 
     resampled_image = sitk.DICOMOrient(resampled_image, 'RAS')
-    resampled_temp_path = f"{args.output_folder}/{os.path.basename(image_path)}_resampled.nii.gz"
+    patient_folder = os.path.basename(image_path).replace('.nii.gz', '')
+    resampled_temp_path = os.path.join(args.output_folder,patient_folder,f"{os.path.basename(image_path)}_resampled.nii.gz")
     sitk.WriteImage(resampled_image, resampled_temp_path)
 
     image_array = ants.image_read(resampled_temp_path).numpy()
@@ -81,7 +83,7 @@ def preprocessing(args, image_path_list):
         for idx, registered_image in enumerate(registered_images):
             image_name = os.path.basename(image_path_list[idx])
             patient_folder = image_name.split('.')[0]
-            output_path = args.output_folder+patient_folder+ f"{image_name.split('.')[0]}_preprocessed.nii.gz"
+            output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_preprocessed.nii.gz")
             ants.image_write(registered_image, output_path)
             dtprint(f"Saved preprocessed image to {output_path}")
 
@@ -105,10 +107,11 @@ def inference(args, device, model, infer_scheduler, batch_paths):
     infered_images = []
 
     for inference_idx in range(args.nb_inferences):
+        dtprint("inference ", inference_idx+1, "/", args.nb_inferences)
         infered_slices = []
 
         # infer slice by slice
-        for slice_idx in range(args.slice_indexes_start, args.slice_indexes_end):
+        for slice_idx in tqdm(range(args.slice_indexes_start, args.slice_indexes_end)):
             if args.thor["enable"]:
                 _, pseudo_anomaly_masks_processed = sample_thor(args, model, device, batch[...,slice_idx], infer_scheduler, timesteps=args.noise["num_timesteps_inference"], return_intermediates=False)
                 infered_slice = torch.Tensor(stats.hmean(np.stack([p.cpu() for p in pseudo_anomaly_masks_processed]), axis=0)).to(device)
@@ -137,7 +140,7 @@ def inference(args, device, model, infer_scheduler, batch_paths):
 
         image_name = os.path.basename(batch_paths[idx_in_batch])
         patient_folder = image_name.split('.')[0]
-        output_path = args.output_folder+patient_folder+f"/{image_name.split('.')[0]}_ano_map.nii.gz"
+        output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map.nii.gz")
 
         dtprint(f"Saving anomaly map for image {image_name} at {output_path}")
 
@@ -146,7 +149,7 @@ def inference(args, device, model, infer_scheduler, batch_paths):
         # median filter anomaly map post processing
         if args.use_post_processing:
             filtered_ano_map = median_filter(batch_paths[idx_in_batch], size=args.post_processing["median_filter_size"])
-            output_path = args.output_folder+patient_folder+f"/{image_name.split('.')[0]}_ano_map_post_proc.nii.gz"
+            output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map_post_proc.nii.gz")
             nib.save(nib.Nifti1Image(filtered_ano_map, basic_affine), output_path)
 
 
@@ -156,9 +159,9 @@ def segmentations(args, batch_paths):
         image_name = os.path.basename(path)
         patient_folder = image_name.split('.')[0]
         if args.use_post_processing:
-            ano_map_path = args.output_folder+patient_folder+f"/{image_name.split('.')[0]}_ano_map_post_proc.nii.gz"
+            ano_map_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map_post_proc.nii.gz")
         else:
-            ano_map_path = args.output_folder+patient_folder+f"/{image_name.split('.')[0]}_ano_map.nii.gz"
+            ano_map_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map.nii.gz")
         
 
         # load the anomaly map
@@ -169,7 +172,7 @@ def segmentations(args, batch_paths):
         segmentation_map = (ano_map > args.segmentation_threshold).astype(np.uint8)
 
         # save the segmentation map
-        seg_output_path = args.output_folder+patient_folder+f"/{image_name.split('.')[0]}_segmentation.nii.gz"
+        seg_output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_segmentation.nii.gz")
         nib.save(nib.Nifti1Image(segmentation_map, nib.load(path).affine), seg_output_path)
 
         # if post processing is enabled, apply erosion followed by dilation and binary fill holes
@@ -187,7 +190,7 @@ def segmentations(args, batch_paths):
                 segmentation_map = binary_fill_holes(segmentation_map)
 
             # save the post processed segmentation map
-            post_proc_output_path = args.output_folder+patient_folder+f"/{image_name.split('.')[0]}_segmentation_post_proc.nii.gz"
+            post_proc_output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_segmentation_post_proc.nii.gz")
             nib.save(nib.Nifti1Image(segmentation_map.astype(np.uint8), nib.load(path).affine), post_proc_output_path)
 
 def process_files(args) -> None:
@@ -255,7 +258,7 @@ def process_files(args) -> None:
         for path in batch_paths:
             image_name = os.path.basename(path)
             patient_folder = image_name.split('.')[0]
-            os.makedirs(args.output_folder+patient_folder, exist_ok=True)
+            os.makedirs(os.path.join(args.output_folder,patient_folder), exist_ok=True)
 
         # Preprocessing
         if args.already_preprocessed == False:
@@ -267,7 +270,7 @@ def process_files(args) -> None:
 
             dtprint("Preprocessing completed.")
 
-            batch_paths = [path.split('.')[0]+"_preprocessed.nii.gz" for path in batch_paths]
+            batch_paths = [os.path.join(args.output_folder,os.path.basename(path).replace('.nii.gz',''),os.path.basename(path).replace('.nii.gz', '_preprocessed.nii.gz')) for path in batch_paths]
 
         # Inference
         dtprint("Starting inference...")

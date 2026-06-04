@@ -1,6 +1,6 @@
 import sys
 sys.path.append("..")  # to be able to import from parent directory
-import AnoDDPM.simplex as simplex
+import simplex
 import torch
 import numpy as np
 

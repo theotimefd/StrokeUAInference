@@ -17,6 +17,9 @@ Specify the requirements and the steps to install the project.
 git clone https://github.com/theotime/StrokeUAInference.git
 cd StrokeUAInference
 # Install dependencies
+# Use python 3.12
+python3.12 -m venv strokeuaenv
+source strokeuaenv/bin/activate
 pip install -r requirements.txt
 ```
 
