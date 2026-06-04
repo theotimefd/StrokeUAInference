@@ -139,8 +139,8 @@ def inference(args, device, model, infer_scheduler, batch_paths):
     for idx_in_batch in range(final_anomaly_map.shape[0]):
 
         image_name = os.path.basename(batch_paths[idx_in_batch])
-        patient_folder = image_name.split('.')[0]
-        output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map.nii.gz")
+        patient_folder = image_name.split('.')[0].replace('_preprocessed','')
+        output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0].replace('_preprocessed', '')}_ano_map.nii.gz")
 
         dtprint(f"Saving anomaly map for image {image_name} at {output_path}")
 
@@ -149,7 +149,7 @@ def inference(args, device, model, infer_scheduler, batch_paths):
         # median filter anomaly map post processing
         if args.use_post_processing:
             filtered_ano_map = median_filter(batch_paths[idx_in_batch], size=args.post_processing["median_filter_size"])
-            output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map_post_proc.nii.gz")
+            output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0].replace('_preprocessed', '')}_ano_map_post_proc.nii.gz")
             nib.save(nib.Nifti1Image(filtered_ano_map, basic_affine), output_path)
 
 
