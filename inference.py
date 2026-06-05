@@ -107,7 +107,7 @@ def inference(args, device, model, infer_scheduler, batch_paths):
     infered_images = []
 
     for inference_idx in range(args.nb_inferences):
-        dtprint("inference ", inference_idx+1, "/", args.nb_inferences)
+        dtprint(f"inference {inference_idx+1}/{args.nb_inferences}")
         infered_slices = []
 
         # infer slice by slice
@@ -148,7 +148,11 @@ def inference(args, device, model, infer_scheduler, batch_paths):
 
         # median filter anomaly map post processing
         if args.use_post_processing:
-            filtered_ano_map = median_filter(batch_paths[idx_in_batch], size=args.post_processing["median_filter_size"])
+            final_anomaly_map_to_filter = final_anomaly_map[idx_in_batch]
+            if len(final_anomaly_map_to_filter.shape) == 5:
+                final_anomaly_map_to_filter = final_anomaly_map_to_filter.unsqueeze(0).unsqueeze(0)
+
+            filtered_ano_map = median_filter(final_anomaly_map_to_filter.cpu().numpy(), size=args.post_processing["median_filter_size"])
             output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0].replace('_preprocessed', '')}_ano_map_post_proc.nii.gz")
             nib.save(nib.Nifti1Image(filtered_ano_map, basic_affine), output_path)
 
@@ -203,8 +207,8 @@ def process_files(args) -> None:
     os.makedirs(args.output_folder, exist_ok=True)
     
     # cuda setup
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    DEVICE_TYPE = "cuda" if torch.cuda.is_available() else "cpu"
+    device = torch.device(f"cuda:{args.gpu_device}" if torch.cuda.is_available() else "cpu")
+    DEVICE_TYPE = f"cuda:{args.gpu_device}" if torch.cuda.is_available() else "cpu"
     if device.type == "cpu":
         print("Warning: No GPU found, using CPU. Inference may be slow.")
 
@@ -216,13 +220,13 @@ def process_files(args) -> None:
         gpu_memory_gb = gpu_memory / (1024**3)
 
         if gpu_memory_gb >= 16: # GB
-            batch_size = 4
-        if gpu_memory_gb >= 32:
             batch_size = 8
-        if gpu_memory_gb >= 64:
+        if gpu_memory_gb >= 32:
             batch_size = 16
-        if gpu_memory_gb >= 128:
+        if gpu_memory_gb >= 64:
             batch_size = 32
+        if gpu_memory_gb >= 128:
+            batch_size = 64
     
         dtprint(f"GPU memory: {gpu_memory_gb:.2f} GB, setting batch size to {batch_size}")
 
@@ -263,7 +267,9 @@ def process_files(args) -> None:
         # Preprocessing
         if args.already_preprocessed == False:
             
-            dtprint(f"Preprocessing enabled, preprocessed files will be saved to:")
+            dtprint(f"Preprocessing enabled")
+            if args.save_preprocessed_images:
+                dtprint(f"Preprocessed images will be saved")
             
 
             preprocessing(args, batch_paths)

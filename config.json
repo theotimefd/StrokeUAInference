@@ -2,6 +2,7 @@
     "description": "DDPM Stroke Unsupervised Anomaly Detection inference with simplex noise (3D slice by slice",
     "input_folder": "/home/fehrdelt/bettik/datasets/final_aini_stroke_dataset_small/adc_unprocessed/",
     "output_folder": "/home/fehrdelt/bettik/datasets/strokeuainference_results/",
+    "gpu_device": 1,
     "sequence": "ADC",
     "save_segmentation_masks": true,
     "segmentation_threshold":0.06,
