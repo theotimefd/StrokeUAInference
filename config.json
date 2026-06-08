@@ -4,7 +4,7 @@
     "output_folder": "/home/fehrdelt/bettik/datasets/strokeuainference_results/",
     "gpu_device": 1,
     "sequence": "ADC",
-    "save_segmentation_masks": true,
+    "save_segmentations": true,
     "segmentation_threshold":0.06,
     "already_preprocessed": false,
     "save_preprocessed_images": true,

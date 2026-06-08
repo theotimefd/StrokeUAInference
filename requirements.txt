@@ -6,3 +6,4 @@ antspyx
 simpleitk
 scipy
 numba
+hd-bet

@@ -19,7 +19,9 @@ from utils.utils import *
 import multiprocessing
 from tqdm import tqdm
 
-def preprocess_image(image_path, template, args):
+from HD_BET import hd_bet_prediction
+
+def preprocess_image(image_path, template, args, hd_bet_predictor):
 
     image_data = sitk.ReadImage(image_path)
 
@@ -39,18 +41,27 @@ def preprocess_image(image_path, template, args):
     resample.SetOutputOrigin(image_data.GetOrigin())
     resample.SetTransform(sitk.Transform())
     resample.SetDefaultPixelValue(image_data.GetPixelIDValue())
-
-
     resample.SetInterpolator(sitk.sitkBSpline)
 
-    resampled_image = resample.Execute(image_data)
 
+    # Resampling to 1mm isotropic spacing
+    resampled_image = resample.Execute(image_data)
+    # Orientation to RAS
     resampled_image = sitk.DICOMOrient(resampled_image, 'RAS')
     patient_folder = os.path.basename(image_path).replace('.nii.gz', '')
     resampled_temp_path = os.path.join(args.output_folder,patient_folder,f"{os.path.basename(image_path)}_resampled.nii.gz")
     sitk.WriteImage(resampled_image, resampled_temp_path)
 
-    image_array = ants.image_read(resampled_temp_path).numpy()
+    # Skull stripping using HD-BET
+    
+    try:
+        image_to_register = resampled_temp_path.replace('.nii.gz', '_skullstripped.nii.gz')
+        hd_bet_predictor.predict(input_file_or_folder=resampled_temp_path, output_file_or_folder=image_to_register)
+    except Exception as e:
+        dtprint(f"Error during HD-BET skullstrip for image {image_path}: {e}")
+        image_to_register = resampled_temp_path
+
+    image_array = ants.image_read(image_to_register).numpy()
 
     ants_image = ants.from_numpy(
         data=image_array,
@@ -68,7 +79,7 @@ def preprocess_image(image_path, template, args):
     return registered_image
 
 
-def preprocessing(args, image_path_list):
+def preprocessing(args, image_path_list, device):
     
     # misc setup
     if args.sequence == "ADC":
@@ -76,8 +87,11 @@ def preprocessing(args, image_path_list):
     elif args.sequence == "FLAIR":
         template = ants.image_read("templates/template_flair_128.nii.gz")
     
+
+    hd_bet_predictor = hd_bet_prediction.get_hdbet_predictor(use_tta=False, device=device, verbose=False)
+
     with multiprocessing.Pool() as pool:
-        registered_images = pool.starmap(preprocess_image, [(img_path, template, args) for img_path in image_path_list])
+        registered_images = pool.starmap(preprocess_image, [(img_path, template, args, hd_bet_predictor) for img_path in image_path_list])
 
     if args.save_preprocessed_images:
         for idx, registered_image in enumerate(registered_images):
@@ -149,8 +163,11 @@ def inference(args, device, model, infer_scheduler, batch_paths):
         # median filter anomaly map post processing
         if args.use_post_processing:
             final_anomaly_map_to_filter = final_anomaly_map[idx_in_batch]
+            dtprint(f"final_anomaly_map_to_filter shape before median filter: {final_anomaly_map_to_filter.shape}")
             if len(final_anomaly_map_to_filter.shape) == 5:
-                final_anomaly_map_to_filter = final_anomaly_map_to_filter.unsqueeze(0).unsqueeze(0)
+                final_anomaly_map_to_filter = final_anomaly_map_to_filter.squeeze(0).squeeze(0)
+            if len(final_anomaly_map_to_filter.shape) == 4:
+                final_anomaly_map_to_filter = final_anomaly_map_to_filter.squeeze(0)
 
             filtered_ano_map = median_filter(final_anomaly_map_to_filter.cpu().numpy(), size=args.post_processing["median_filter_size"])
             output_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0].replace('_preprocessed', '')}_ano_map_post_proc.nii.gz")
@@ -161,11 +178,11 @@ def segmentations(args, batch_paths):
 
     for path in batch_paths:
         image_name = os.path.basename(path)
-        patient_folder = image_name.split('.')[0]
+        patient_folder = image_name.split('.')[0].replace('_preprocessed','')
         if args.use_post_processing:
-            ano_map_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map_post_proc.nii.gz")
+            ano_map_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0].replace('_preprocessed', '')}_ano_map_post_proc.nii.gz")
         else:
-            ano_map_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0]}_ano_map.nii.gz")
+            ano_map_path = os.path.join(args.output_folder,patient_folder,f"{image_name.split('.')[0].replace('_preprocessed', '')}_ano_map.nii.gz")
         
 
         # load the anomaly map
@@ -272,7 +289,7 @@ def process_files(args) -> None:
                 dtprint(f"Preprocessed images will be saved")
             
 
-            preprocessing(args, batch_paths)
+            preprocessing(args, batch_paths, device)
 
             dtprint("Preprocessing completed.")
 
