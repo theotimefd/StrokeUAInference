@@ -25,9 +25,9 @@ pip install -r requirements.txt
 
 ## Usage
 Provide examples and instructions on how to use the project.
-Settings are specified inside the config.json file.
+Settings are specified inside the sample_config.json file.
 ```bash
-python strokeuainference -c config.json
+python strokeuainference -c sample_config.json
 ```
 
 ## Config File Description
