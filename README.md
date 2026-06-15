@@ -1,7 +1,7 @@
-# BrainUAInference
-
+# BrainMRIAD
+Brain MRI Anomaly Detection
 ## Description
-BrainUAInference generates unsupervised anomaly detection maps from brain ADC and T2 FLAIR MRI nifti files.
+BrainMRIAD generates unsupervised anomaly detection maps from brain ADC and T2 FLAIR MRI nifti files.
 This was built with stroke lesions in mind, but since it is unsupervised it can be used to detect any abnormality. At the core two DDPM models are used, trained on both ADC and FLAIR healthy brains.
 
 ## Table of Contents
