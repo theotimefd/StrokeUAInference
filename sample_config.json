@@ -1,14 +1,15 @@
 {
-    "description": "DDPM Stroke Unsupervised Anomaly Detection inference with simplex noise (3D slice by slice",
-    "input_folder": "/home/fehrdelt/bettik/datasets/final_aini_stroke_dataset_small/adc_unprocessed/",
-    "output_folder": "/home/fehrdelt/bettik/datasets/strokeuainference_results/",
+    "description": "DDPM Unsupervised Anomaly Detection inference with simplex noise (3D slice by slice)",
+    "input_folder": "your_input_folder/",
+    "output_folder": "your_output_folder/",
     "gpu_device": 1,
     "sequence": "ADC",
     "save_segmentations": true,
-    "segmentation_threshold":0.06,
-    "already_preprocessed": false,
+    "segmentation_threshold":0.04,
+    "already_preprocessed": true,
     "save_preprocessed_images": true,
     "use_post_processing": true,
+    "replace_files": true,
     "image_size": 128,
     "nb_inferences":1,
     "models_folder":"models/",
@@ -20,11 +21,11 @@
         "simplex_frequency":64,
         "normalize": false,
         "num_timesteps_full_noise": 1000,
-        "num_timesteps_inference": 190
+        "num_timesteps_inference": 130
     },
     "post_processing": {
-        "median_filter_size": 7,
-        "erosion_dilation_steps": 2,
+        "median_filter_size": 5,
+        "erosion_dilation_steps": 4,
         "fill_holes": true
     },
     "num_workers": 8,

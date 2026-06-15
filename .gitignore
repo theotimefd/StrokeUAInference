@@ -4,3 +4,5 @@
 *.pth
 *.log
 *.ipynb
+config*.json
+*.sh

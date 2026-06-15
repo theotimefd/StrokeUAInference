@@ -36,9 +36,10 @@ python strokeuainference -c config.json
 - `sequence`: input MRI type. either 'ADC' or 'FLAIR' 
 - `save_segmentation_masks`: true if a threshold should be applied to the anomaly map, resulting in an additional segmentation nifti file.
 - `segmentation_threshold`: the theshold used to turn the anomaly map into a binary segmentation map
-- `already_preprocessed`: true if the input nifti files have already been skullstriped registered to a 128x128x128 MNI template. If false: the files will be skullstriped using hd-bet and registered to a 128x128x128 MNI template
+- `already_preprocessed`: true if the input nifti files have already been skullstriped registered to a 128x128x128 MNI template. If false the preprocessing will be performed
 - `save_preprocessed_image`: true if the preprocessing step should be saved
 - `use_post_processing`: true if a median filter should be apply to smooth the anomaly maps (the post-processed anomaly map will be saved). If save_segmentation_masks is true, additional post-processing (erosion-dilation and binary fill holes) steps will be applied to the segmentation mask and be saved.
+- `replace_files`: true if the program should skip files which already have an anomaly map in the output folder
 - `nb_inference`: number of averaged inference for the anomaly maps
 - `post_processing`: post processing parameters used if use_post_processing = true
 
@@ -48,6 +49,3 @@ State the license under which the project is distributed.
 
 Uses HD-BET for skullstripping MRI preprocessing
 https://github.com/MIC-DKFZ/hd-bet 
-
-## Author
-* **Theotime Fehr Delude** - [GitHub Profile](https://github.com/theotimefd)

@@ -221,6 +221,16 @@ def process_files(args) -> None:
     if not image_paths:
         raise FileNotFoundError(f"No NIfTI files found in input folder: {args.input_folder}")
     
+    # Remove already processed files if replace_files is False
+    already_processed_files = []
+    if not args.replace_files:
+        for image_path in image_paths:
+            if os.path.exists(args.output_folder+os.path.basename(image_path).replace('.nii.gz', '')+f"/{os.path.basename(image_path).split('.')[0]}_ano_map.nii.gz"):
+                dtprint(f"Skipping already processed file: {image_path}")
+                already_processed_files.append(image_path)
+                
+        image_paths = [path for path in image_paths if path not in already_processed_files]
+    
     os.makedirs(args.output_folder, exist_ok=True)
     
     # cuda setup
@@ -271,6 +281,7 @@ def process_files(args) -> None:
 
     # image paths
     batch_image_paths = [image_paths[i:i + batch_size] for i in range(0, len(image_paths), batch_size)]
+    
 
     for batch_idx, batch_paths in enumerate(batch_image_paths):
         dtprint(f"Processing batch {batch_idx+1}/{len(batch_image_paths)} with {len(batch_paths)} images...")
