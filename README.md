@@ -14,12 +14,12 @@ This was built with stroke lesions in mind, but since it is unsupervised it can 
 ## Installation
 Specify the requirements and the steps to install the project.
 ```bash
-git clone https://github.com/theotime/StrokeUAInference.git
-cd StrokeUAInference
+git clone https://github.com/theotime/BrainMRIAD.git
+cd BrainMRIAD
 # Install dependencies
 # Use python 3.12
-python3.12 -m venv strokeuaenv
-source strokeuaenv/bin/activate
+python3.12 -m venv brainmriad_env
+source brainmriad_env/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -27,7 +27,7 @@ pip install -r requirements.txt
 Provide examples and instructions on how to use the project.
 Settings are specified inside the sample_config.json file.
 ```bash
-python strokeuainference -c sample_config.json
+python brainmriad -c sample_config.json
 ```
 
 ## Config File Description
